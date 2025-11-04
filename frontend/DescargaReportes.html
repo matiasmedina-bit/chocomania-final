@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chocomanía — B-17 Descarga de reportes (skeleton)</title>
+  <style>
+    :root { --gap:16px; --border:2px; --radius:12px; }
+    * { box-sizing:border-box; } /* BOX MODEL */
+    body { margin:0; padding:var(--gap); font-family:system-ui, Segoe UI, Roboto, sans-serif; background:#f6f7fb; }
+
+    /* Header */
+    .header{
+      border:var(--border) dashed #bbb; padding:var(--gap); border-radius:var(--radius); margin-bottom:var(--gap);
+      display:flex; align-items:center; justify-content:space-between; /* FLEX */
+    }
+    .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; } /* FLEX */
+    .tag{ font-size:.75rem; padding:2px 8px; border:1px dashed #aaa; border-radius:999px; }
+    .small{ font-size:.85rem; color:#555; }
+
+    /* Secciones / tarjetas */
+    .section{ border:var(--border) dashed #9e9e9e; border-radius:var(--radius); padding:var(--gap); background:#fff; margin-bottom:var(--gap); }
+
+    /* Panel de estadísticas (dos columnas) */
+    .stats{
+      display:grid; grid-template-columns: 1fr 1fr; gap:var(--gap);  /* GRID SYSTEM */
+      border:1px dashed #ddd; border-radius:10px; padding:16px; background:#fff;
+    }
+    .box{ border:1px dashed #cfcfcf; border-radius:10px; padding:12px; background:#fafafa; }
+    .box h4{ margin:0 0 8px; }
+
+    /* Barra superior con acción de descarga */
+    .bar{
+      display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; /* FLEX */
+    }
+    .btn, .link-btn{
+      padding:10px 16px; border:1px solid #666; border-radius:999px; background:#eee; cursor:pointer; text-decoration:none; color:inherit;
+    }
+
+    /* Modal/confirmación de archivo descargado */
+    .modal{
+      width:min(460px, 92vw); margin:10px auto; padding:16px;
+      border:2px dashed #bdbdbd; border-radius:12px; background:#fafafa;
+      display:flex; flex-direction:column; gap:12px; align-items:center; text-align:center; /* FLEX */
+    }
+    .filelink{ text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="row">
+      <strong>Chocomanía</strong>
+      <span class="tag">B-17 • Descarga de reportes</span>
+      <span class="tag">wireframe</span>
+    </div>
+    <div class="small">HTML5 + Grid + Flex + Box Model</div>
+  </header>
+
+  <!-- ========== Escenario 1: Vista de estadísticas + Descargar PDF ========== -->
+  <section class="section" aria-labelledby="esc1">
+    <div class="bar">
+      <h2 id="esc1">Estadísticas Enero 2025</h2>
+      <!-- acción principal del flujo -->
+      <a class="link-btn" id="dlPdf" href="#">Descargar PDF</a>
+      <!-- (opcional) también podrías añadir: <a class="link-btn" href="#">Descargar Excel</a> -->
+    </div>
+
+    <div class="stats">
+      <div class="box">
+        <h4><b>Productos:</b></h4>
+        <ol id="prodList">
+          <li>Chocolate Dubai</li>
+          <li>Bombones Surtidos</li>
+          <li>Frutillas con chocolate</li>
+          <li>Chocolate Amargo 70%</li>
+          <li>Chocolate Caliente</li>
+        </ol>
+      </div>
+      <div class="box">
+        <h4><b>Vendidos:</b></h4>
+        <ol id="qtyList">
+          <li>72 pedidos</li>
+          <li>64 pedidos</li>
+          <li>47 pedidos</li>
+          <li>29 pedidos</li>
+          <li>14 pedidos</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Escenario 2: Archivo descargado ========== -->
+  <section class="section" aria-labelledby="esc2">
+    <h2 id="esc2">Archivo Descargado</h2>
+    <div class="modal">
+      <a class="filelink" id="fileName" href="#">Reporte_Ventas_202501.pdf</a>
+      <button class="btn" id="openBtn" type="button">Abrir</button>
+    </div>
+  </section>
+
+  <script>
+    // Util
+    const $ = s => document.querySelector(s);
+    const pad = n => String(n).padStart(2,'0');
+    const monthMap = {
+      'enero':1,'febrero':2,'marzo':3,'abril':4,'mayo':5,'junio':6,
+      'julio':7,'agosto':8,'septiembre':9,'octubre':10,'noviembre':11,'diciembre':12
+    };
+
+    function parseYYYYMMFromTitle(){
+      // Toma "Estadísticas Enero 2025"
+      const t = $('#esc1').textContent.trim().toLowerCase();
+      const mName = Object.keys(monthMap).find(k => t.includes(k)) || 'enero';
+      const yMatch = t.match(/(20\d{2})/);
+      const y = yMatch ? yMatch[1] : String(new Date().getFullYear());
+      const ym = y + pad(monthMap[mName]);
+      return { label: mName.charAt(0).toUpperCase()+mName.slice(1) + ' ' + y, ym };
+    }
+
+    function readRows(){
+      const names = [...document.querySelectorAll('#prodList li')].map(li => li.textContent.trim());
+      const qtys  = [...document.querySelectorAll('#qtyList li')].map(li => {
+        const m = li.textContent.match(/(\d+)/); return m? parseInt(m[1],10) : 0;
+      });
+      return names.map((name,i)=>({name, qty: qtys[i] || 0}));
+    }
+
+    function openPrintView(){
+      const { label, ym } = parseYYYYMMFromTitle();
+      const rows = readRows();
+      const total = rows.reduce((s,r)=>s + (r.qty||0), 0);
+      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8">
+        <title>Reporte de Ventas — ${label}</title>
+        <style>
+          body{font-family:system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; padding:24px; color:#111827}
+          h1{margin:0 0 12px}
+          table{border-collapse:collapse; width:100%}
+          td,th{border:1px solid #e5e7eb; padding:8px 10px; text-align:left}
+          tfoot td{font-weight:700}
+        </style></head><body>
+        <h1>Reporte de Ventas — ${label}</h1>
+        <table>
+          <thead><tr><th>#</th><th>Producto</th><th>Vendidos</th></tr></thead>
+          <tbody>
+            ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td><td>${r.qty}</td></tr>`).join('')}
+          </tbody>
+          <tfoot><tr><td colspan="2">Total</td><td>${total}</td></tr></tfoot>
+        </table>
+        <script>setTimeout(()=>{try{window.print()}catch(e){}},250)<\/script>
+      </body></html>`;
+      const w = window.open('', '_blank', 'width=820,height=900');
+      w.document.write(html); w.document.close();
+
+      // actualiza el nombre mostrado (no cambia el texto que tú dejaste)
+      $('#fileName').setAttribute('data-fn', `Reporte_Ventas_${ym}.pdf`);
+    }
+
+    // Enlazar acciones sin cambiar tu layout/estilos
+    $('#dlPdf').addEventListener('click', (e)=>{ e.preventDefault(); openPrintView(); });
+    $('#openBtn').addEventListener('click', openPrintView);
+    // Si clican el nombre, también re-abrimos (opcional pero útil)
+    $('#fileName').addEventListener('click', (e)=>{ e.preventDefault(); openPrintView(); });
+  </script>
+</body>
+</html>
